@@ -1,30 +1,93 @@
-@page { size: A4; margin: 22mm 20mm 22mm 20mm; }
-html { font-family: "WenQuanYi Zen Hei", "Noto Sans CJK SC", sans-serif; font-size: 10.5pt; color: #191919; }
-body { line-height: 1.72; text-align: justify; max-width: none; margin: 0; }
-header#title-block-header { text-align: center; margin-bottom: 14pt; }
-h1.title { font-size: 19pt; line-height: 1.35; margin: 0 0 6pt; }
-p.subtitle { font-size: 11.5pt; color: #444; margin: 0 0 8pt; }
-p.author, p.date { margin: 2pt 0; color: #444; font-size: 10pt; }
-.abstract { border: 1px solid #d8d8d8; background: #f7f9fc; padding: 9pt 13pt; margin: 10pt 0 14pt; font-size: 9.8pt; }
-.abstract p { margin: 4pt 0; }
-h1 { font-size: 14pt; margin: 18pt 0 6pt; }
-h2 { font-size: 12pt; margin: 13pt 0 5pt; }
-h3 { font-size: 10.8pt; margin: 10pt 0 4pt; }
-p { margin: 5pt 0; text-indent: 2em; }
-li p, .abstract p, figcaption, td p, .noindent { text-indent: 0; }
-figure { margin: 10pt 0; text-align: center; page-break-inside: avoid; }
-figure img { max-width: 100%; }
-figcaption { font-size: 9.2pt; color: #444; margin-top: 3pt; }
-table { border-collapse: collapse; margin: 8pt auto; font-size: 8.9pt; page-break-inside: avoid; }
-thead tr { border-top: 1.4px solid #191919; border-bottom: 0.8px solid #191919; }
-tbody tr:last-child { border-bottom: 1.4px solid #191919; }
-th, td { padding: 2.2pt 7pt; text-align: center; line-height: 1.35; }
+/* 中文经济学期刊投稿版式：A4 单栏，宋体五号正文，黑体标题，楷体摘要，三线表，图注在下、表题在上，
+   首页脚注（收稿日期/作者简介/基金项目），页眉为题目，页码居中。分页由 Paged.js 完成。 */
+
+:root {
+  --song: "LatinSerif", "SimSun", "Songti SC", "Noto Serif CJK SC", serif;
+  --hei: "LatinSerif", "SimHei", "Heiti SC", "Noto Sans CJK SC", sans-serif;
+  --kai: "LatinSerif", "KaiTi", "STKaiti", "AR PL UKai CN", serif;
+}
+/* 只让西文、数字和数学符号使用 Times；中文引号“”、破折号——、顿号等全角标点交给中文字体 */
+@font-face { font-family: "LatinSerif"; font-weight: 400; src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif");
+  unicode-range: U+0000-024F, U+0370-03FF, U+2010-2013, U+2030-2033, U+2070-209F, U+2200-22FF; }
+@font-face { font-family: "LatinSerif"; font-weight: 700; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold");
+  unicode-range: U+0000-024F, U+0370-03FF, U+2010-2013, U+2030-2033, U+2070-209F, U+2200-22FF; }
+@font-face { font-family: "LatinSerif"; font-style: italic; src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("LiberationSerif-Italic");
+  unicode-range: U+0000-024F, U+0370-03FF, U+2010-2013, U+2030-2033, U+2070-209F, U+2200-22FF; }
+
+@page {
+  size: A4;
+  margin: 25mm 25mm 22mm 25mm;
+  @top-center {
+    content: "地铁、城区与房龄如何被定价？——基于链家北京二手房成交数据的特征价格模型与机器学习比较";
+    font-family: var(--song); font-size: 8pt; color: #333;
+    border-bottom: 0.5pt solid #333; padding-bottom: 2pt; vertical-align: bottom; margin-bottom: 4mm;
+  }
+  @bottom-center { content: counter(page); font-family: var(--song); font-size: 9pt; }
+  @footnote { border-top: 0.5pt solid #333; margin-top: 4mm; padding-top: 2mm; max-height: 60%; }
+}
+@page :first { @top-center { content: none; border: none; } }
+
+html { font-family: var(--song); font-size: 10.5pt; color: #000; }
+body { line-height: 1.7; text-align: justify; margin: 0; }
+p { margin: 0; text-indent: 2em; orphans: 2; widows: 2; }
+
+/* 首页 */
+.frontmatter { margin-bottom: 10pt; }
+.frontmatter p { text-indent: 0; }
+.title { font-family: var(--hei); font-weight: 700; font-size: 18pt; text-align: center; line-height: 1.4; margin-top: 6pt !important; }
+.subtitle { font-family: var(--hei); font-size: 13pt; text-align: center; line-height: 1.4; margin: 4pt 0 10pt !important; }
+.author { font-family: var(--kai); font-size: 12pt; text-align: center; }
+.affil { font-size: 9pt; text-align: center; margin-bottom: 10pt !important; }
+.abstract { font-family: var(--kai); font-size: 9pt; line-height: 1.6; margin: 0 2em; }
+.abstract p { text-indent: 0; margin-bottom: 3pt; }
+.abstract .label, .cls .label { font-family: var(--hei); font-weight: 700; }
+
+/* 首页脚注：作者信息，以“*”标注 */
+.fn { float: footnote; font-family: var(--song); font-size: 8pt; line-height: 1.5; text-align: left; text-indent: 0; text-align-last: left; }
+.fn::footnote-call { content: "*"; font-size: 9pt; vertical-align: super; line-height: 0; }
+.fn::footnote-marker { content: "* "; }
+.pagedjs_footnote_area, .pagedjs_footnote_content, .pagedjs_footnote_inner_content { text-align: left !important; text-indent: 0; overflow: visible !important; }
+.pagedjs_footnote_inner_content { padding-bottom: 4pt; }
+
+/* 标题层级：一、　（一）　1. */
+h1 { font-family: var(--hei); font-weight: 700; font-size: 12pt; margin: 14pt 0 6pt; line-height: 1.5; break-after: avoid; }
+h2 { font-family: var(--hei); font-weight: 400; font-size: 10.5pt; margin: 10pt 0 4pt; text-indent: 2em; break-after: avoid; }
+h3 { font-family: var(--kai); font-weight: 700; font-size: 10.5pt; margin: 6pt 0 2pt; text-indent: 2em; break-after: avoid; }
+
+/* 公式 */
+.equation p { text-indent: 0; text-align: center; position: relative; margin: 6pt 0; }
+.equation .eqno { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+math { font-family: "STIX Two Math", "Latin Modern Math", "Times New Roman", serif; }
+
+/* 表：三线表，表题在上 */
+table { border-collapse: collapse; margin: 4pt auto 2pt; font-size: 9pt; line-height: 1.35; break-inside: avoid; }
+caption { caption-side: top; font-family: var(--hei); font-weight: 700; font-size: 9pt; margin-bottom: 4pt; text-align: center; }
+thead tr { border-top: 1.2pt solid #000; border-bottom: 0.6pt solid #000; }
+tbody tr:last-child { border-bottom: 1.2pt solid #000; }
+th { font-weight: 400; font-family: var(--hei); }
+th, td { padding: 1.6pt 8pt; text-align: center; white-space: nowrap; }
 td:first-child, th:first-child { text-align: left; }
-caption, .tcap { font-size: 9.4pt; font-weight: bold; margin-bottom: 3pt; text-align: center; text-indent: 0; }
-.tnote { font-size: 8.4pt; color: #555; text-indent: 0; margin-top: -2pt; }
-math[display="block"] { margin: 6pt 0; }
-code { font-size: 9pt; }
-.refs p { text-indent: -2em; padding-left: 2em; font-size: 9.4pt; }
 col { width: auto !important; }
-td, th { white-space: nowrap; }
-h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+.tnote, .fignote { font-size: 8pt; line-height: 1.5; text-indent: 0; margin: 0 auto 8pt; max-width: 90%; }
+
+/* 图：图题在下 */
+figure { margin: 8pt 0 2pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-family: var(--hei); font-weight: 700; font-size: 9pt; margin-top: 3pt; text-indent: 0; }
+
+/* 参考文献：著者-出版年制（GB/T 7714—2015） */
+.refs h1 { text-align: center; }
+/* Paged.js 给跨页元素加 text-align-last: justify，会被子元素继承；参考文献列表需取消 */
+.refs h1, .refs p { text-align-last: auto !important; }
+.refs p { font-size: 9pt; line-height: 1.55; text-indent: -2em; padding-left: 2em; margin-bottom: 2pt; text-align: left; }
+
+/* 英文题名与摘要 */
+.english { margin-top: 18pt; font-family: "Times New Roman", "Liberation Serif", serif; font-size: 10pt; line-height: 1.5; }
+.english p { text-indent: 0; margin-bottom: 4pt; }
+.etitle { font-weight: 700; font-size: 13pt; text-align: center; line-height: 1.35; margin-bottom: 6pt !important; }
+.eauthor, .eaffil { text-align: center; }
+.eaffil { margin-bottom: 8pt !important; }
+
+/* 回归表：标准误行收紧，固定效应与统计量区块前加细线 */
+.regtab tbody tr:nth-child(even):nth-child(-n+26) td { padding-top: 0; padding-bottom: 2.4pt; }
+.regtab tbody tr:nth-child(27), .regtab tbody tr:nth-child(32) { border-top: 0.5pt solid #000; }

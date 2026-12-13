@@ -8,7 +8,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| `paper/paper.pdf` | 论文（约 6,300 汉字，12 页） |
+| `paper/paper.pdf` | 论文（中文经济学期刊投稿版式，13 页，含中英文摘要） |
 | `analysis.ipynb` | 全部计算的 Notebook（已执行，含输出） |
 | `slides/北京二手房特征价格研究_讲解.pptx` | 讲解论文的 PPT（16 页，含演讲者备注，图表为可编辑的原生图表） |
 
@@ -41,11 +41,13 @@ jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeou
 
 4 核 CPU 约 20 分钟，不需要 GPU。随机种子固定，重复运行结果一致。
 
-重新生成论文 PDF（需要 pandoc 和 Playwright）：
+重新生成论文 PDF（需要 pandoc、Node.js 与 Playwright Chromium；字体：Times New Roman 或 Liberation Serif，宋体/黑体/楷体或 Noto CJK、AR PL UKai）：
 
 ```bash
-cd paper && pandoc paper.md -s --mathml --css style.css -o paper.html && node build_pdf.js paper.html paper.pdf
+cd paper && ./build.sh
 ```
+
+`build.sh` 先用 pandoc 把 `paper.md` 转为 HTML，再由 `build_pdf.js` 在本地 HTTP 服务下用 Paged.js（`paper/vendor/`，MIT 许可）分页，最后用 Chromium 导出 PDF。版式（`style.css`）按国内经济学期刊的常见要求设置：A4 单栏、正文宋体五号、标题黑体、摘要楷体，三线表表题在上、图题在下，注释含“资料来源”，公式编号右对齐，首页脚注（收稿日期、基金项目、作者简介），页眉为题目，页码居中，参考文献采用 GB/T 7714—2015 著者-出版年制，文末附英文题名、摘要与 JEL 分类号。作者、单位、基金等信息以［ ］占位，投稿前替换即可。
 
 ## 数据说明
 

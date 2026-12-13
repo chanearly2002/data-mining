@@ -41,7 +41,9 @@ os.makedirs(OUT, exist_ok=True)
 
 # 图表风格：中文字体、细线、弱化网格；分类色按固定顺序取用
 matplotlib.rcParams.update({
-    "font.sans-serif": ["WenQuanYi Zen Hei", "Noto Sans CJK SC", "SimHei", "DejaVu Sans"],
+    # 期刊风格：数字与英文用 Times（Liberation Serif 与 Times New Roman 等宽），中文用宋体（思源宋体）
+    "font.family": ["Times New Roman", "Liberation Serif", "SimSun", "Noto Serif CJK SC", "DejaVu Serif"],
+    "mathtext.fontset": "stix",
     "axes.unicode_minus": False, "figure.dpi": 110, "savefig.dpi": 200,
     "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6,
@@ -172,7 +174,8 @@ s = df.sample(60000, random_state=SEED)
 sc = ax[1].scatter(s["Lng"], s["Lat"], c=np.log(s["price"]), s=0.6, cmap="Blues", vmin=9.6, vmax=11.6)
 cb = plt.colorbar(sc, ax=ax[1], shrink=0.85)
 cb.set_label("对数单价")
-ax[1].set_xlabel("经度"); ax[1].set_ylabel("纬度")
+ax[1].set_xlabel("经度\n（b）成交房源的空间分布"); ax[1].set_ylabel("纬度")
+ax[0].set_xlabel("（a）各区成交单价分布")
 ax[1].set_xlim(115.95, 116.85); ax[1].set_ylim(39.6, 40.3)
 ax[1].grid(False)
 savefig("fig2_district_map.png")
@@ -312,9 +315,9 @@ ym3 = [c for c in m3.params.index if c.startswith("ym_")]
 hedonic_index3 = to_index(m3.params, ym3)
 
 fig, ax = plt.subplots(figsize=(9, 4.4))
-ax.plot(raw_index.index, raw_index, color=GRAY, lw=1.5, label="原始中位数指数")
+ax.plot(raw_index.index, raw_index, color=GRAY, lw=1.5, ls=":", label="原始中位数指数")
 ax.plot(hedonic_index.index, hedonic_index, color=C1, lw=2, label="特征价格指数（M2）")
-ax.plot(hedonic_index3.index, hedonic_index3, color=C2, lw=2, label="重复小区指数（M3）")
+ax.plot(hedonic_index3.index, hedonic_index3, color=C2, lw=2, ls="--", label="小区固定效应指数（M3）")
 for d, lab in POLICY[1:]:
     ax.axvline(pd.Timestamp(d), color=GRAY, lw=0.8, ls="--")
     ax.text(pd.Timestamp(d), ax.get_ylim()[1], lab, fontsize=7.5, color="#666666", ha="center", va="bottom")
@@ -371,17 +374,17 @@ def hd_path():
     return np.array([b] + [b + m2i.params[f"hd_x{yr}"] for yr in range(2012, 2018)])
 
 fig, ax = plt.subplots(1, 2, figsize=(10, 3.9))
-for (nm, (e, s)), col in zip([("近地铁", paths["近地铁溢价"]), ("满五年", paths["满五年溢价"])], [C1, C2]):
+for (nm, (e, s)), col, mk in zip([("近地铁", paths["近地铁溢价"]), ("满五年", paths["满五年溢价"])], [C1, C2], ["o", "s"]):
     pe = (np.exp(e) - 1) * 100
-    ax[0].plot(years, pe, color=col, lw=2, marker="o", ms=5)
+    ax[0].plot(years, pe, color=col, lw=2, marker=mk, ms=5)
     ax[0].fill_between(years, (np.exp(e - 1.96 * s) - 1) * 100, (np.exp(e + 1.96 * s) - 1) * 100, color=col, alpha=0.15, lw=0)
     ax[0].text(years[-1] + 0.12, pe[-1], nm, color="#191919", va="center", fontsize=9)
-ax[0].set_ylabel("溢价（%）"); ax[0].set_title("近地铁与满五年溢价", fontsize=10)
+ax[0].set_ylabel("溢价（%）"); ax[0].set_xlabel("年份\n（a）近地铁与满五年溢价")
 ax[0].axhline(0, color=GRAY, lw=0.8); ax[0].set_xlim(2010.6, 2017.9)
 cp, hp = (np.exp(core_path()) - 1) * 100, (np.exp(hd_path()) - 1) * 100
 ax[1].plot(years, cp, color=C1, lw=2, marker="o", ms=5); ax[1].text(2017.12, cp[-1], "东城+西城", va="center", fontsize=9)
-ax[1].plot(years, hp, color=C3, lw=2, marker="o", ms=5); ax[1].text(2017.12, hp[-1], "海淀", va="center", fontsize=9)
-ax[1].set_ylabel("相对朝阳区溢价（%）"); ax[1].set_title("城区（学区集中区）溢价", fontsize=10)
+ax[1].plot(years, hp, color=C3, lw=2, marker="s", ms=5, ls="--"); ax[1].text(2017.12, hp[-1], "海淀", va="center", fontsize=9)
+ax[1].set_ylabel("相对朝阳区溢价（%）"); ax[1].set_xlabel("年份\n（b）核心城区溢价")
 ax[1].set_xlim(2010.6, 2018.2)
 savefig("fig4_premia_by_year.png")
 prem_year = pd.DataFrame({"年份": years,
@@ -419,7 +422,7 @@ for a, (ev, st, en, nm) in zip(ax, [("2016-09-30", "2016-05-01", "2017-03-01", "
     a.plot(wk, est * 100, color=C1, lw=2, marker="o", ms=3.5)
     a.fill_between(wk, (est - 1.96 * se) * 100, (est + 1.96 * se) * 100, color=C1, alpha=0.15, lw=0)
     a.axvline(-0.5, color=GRAY, ls="--", lw=0.9); a.axhline(0, color=GRAY, lw=0.8)
-    a.set_title(nm, fontsize=10); a.set_xlabel("相对政策周（第 -1 周 = 0）")
+    a.set_xlabel("相对政策周（第 -1 周 = 0）\n" + ("（a）" if "930" in nm else "（b）") + nm)
 ax[0].set_ylabel("质量调整后价格变化（%）")
 savefig("fig5_event_study.png")
 json.dump(ev_out, open(os.path.join(OUT, "event_study.json"), "w"), ensure_ascii=False)
@@ -652,7 +655,8 @@ dist_me.to_csv(os.path.join(OUT, "table8_district_me.csv"))
 fig, ax = plt.subplots(figsize=(9, 3.8))
 xx = np.arange(len(dist_me)); w = 0.27
 for i, (nm, col) in enumerate(zip(dist_me.columns, [C1, C2, C3])):
-    ax.bar(xx + (i - 1) * w, dist_me[nm], width=w - 0.02, color=col, label=nm)
+    ax.bar(xx + (i - 1) * w, dist_me[nm], width=w - 0.02, color=col, label=nm,
+           hatch=["", "////", "...."][i], edgecolor="white", linewidth=0.4)
 ax.set_xticks(xx); ax.set_xticklabels(dist_me.index)
 ax.axhline(0, color=GRAY, lw=0.8); ax.set_ylabel("相对朝阳区的溢价（%）")
 ax.legend(frameon=False, ncol=3)
@@ -680,15 +684,14 @@ for a, grp, olsm, mdl in [(ax[0], "A", m2, ["LightGBM-A", "MLP-A"]), (ax[1], "B"
     co = [0.0] + [olsm.params[f"age_{k}"] for k in list(age_mid)[1:]]
     pdp_store["OLS-" + grp] = dict(x=list(age_mid.values()), y=((np.exp(co) - 1) * 100).round(2).tolist())
     a.plot(list(age_mid.values()), (np.exp(co) - 1) * 100, color=GRAY, lw=2, marker="s", ms=5)
-    a.text(46, (np.exp(co[-1]) - 1) * 100, "OLS", fontsize=9, va="center")
-    for nm, col in zip(mdl, [C1, C2]):
+    a.text(45, (np.exp(co[-1]) - 1) * 100 - 1.0, "OLS", fontsize=9, va="top", ha="center", color="#555555")
+    for nm, col, lsty in zip(mdl, [C1, C2], ["-", "--"]):
         p = pdp_age(nm)
         pdp_store[nm] = p.round(2).tolist()
-        a.plot(ages, p, color=col, lw=2)
+        a.plot(ages, p, color=col, lw=2, ls=lsty)
         a.text(50.8, p[-1], nm.split("-")[0], fontsize=9, va="center")
     a.axhline(0, color=GRAY, lw=0.8)
-    a.set_title(f"信息集 {grp}：" + ("区 + 月份" if grp == "A" else "小区级位置"), fontsize=10)
-    a.set_xlabel("房龄（年）"); a.set_xlim(-1, 56)
+    a.set_xlabel("房龄（年）\n" + ("（a）信息集 A：区 + 月份" if grp == "A" else "（b）信息集 B：小区级位置")); a.set_xlim(-1, 56)
 ax[0].set_ylabel("相对新房（0–5 年）的价格差（%）")
 savefig("fig7_age_pdp.png")
 json.dump(pdp_store, open(os.path.join(OUT, "age_pdp.json"), "w"), ensure_ascii=False)
