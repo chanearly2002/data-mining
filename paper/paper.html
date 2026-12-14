@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>������������������������������������������</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="style.css" />
+  <script>window.PagedConfig = { auto: true, after: () => { window.__pagedDone = true; } };</script>
+  <script src="vendor/paged.polyfill.js"></script>
+</head>
+<body>
+<div class="frontmatter">
+<p class="title">
+地铁、城区与房龄如何被定价？
+</p>
+<p class="subtitle">
+——基于链家北京二手房成交数据的特征价格模型与机器学习比较
+</p>
+<p class="author">
+［作者姓名］<span
+class="fn">收稿日期：［　　］；基金项目：［项目名称与编号，如无可删去］。作者简介：［姓名，单位，职称/学位，研究方向，电子邮箱］。感谢
+Kaggle 用户 Ruiqurm 公开的链家成交数据，文责自负。</span>
+</p>
+<p class="affil">
+（［工作单位］，［城市］　［邮政编码］）
+</p>
+<div class="abstract">
+<p>
+<span
+class="label">摘　要：</span>本文利用链家网北京二手房29.5万条成交记录（2011—2017年），在特征价格模型框架下考察地铁溢价、城区溢价与房龄折旧，构建质量调整后的房价指数以分析限购政策的影响，并比较对数房价OLS、LightGBM与带实体嵌入层的多层感知机（MLP）所给出的边际效应。研究发现：第一，区位是首要定价因素，控制住房特征后，西城、东城、海淀相对朝阳分别溢价55%、37%和30%，三类模型的估计几乎一致；第二，近地铁溢价在区固定效应下约为9.9%，在小区固定效应下降至−0.6%，房龄折旧则只有在控制小区后才显现（40年以上折价约8%），二者都高度依赖区位控制的精细程度；第三，2012—2017年质量调整后房价上涨约1.8倍，2016年“930”新政仅暂时放缓涨势，2017年“317”新政后价格转跌、周成交量下降约80%；第四，LightGBM预测精度最高，但在相同信息集下三类模型的边际效应高度一致，结论差异主要来自信息集而非模型形式。
+</p>
+<p>
+<span
+class="label">关键词：</span>特征价格模型；地铁溢价；房龄折旧；限购政策；机器学习
+</p>
+<p class="cls">
+<span class="label">中图分类号：</span>F299.23　　<span
+class="label">文献标识码：</span>A　　<span
+class="label">JEL分类号：</span>R21；R31；C45
+</p>
+</div>
+</div>
+<h1 id="一引言">一、引言</h1>
+<p>住房是中国城市居民最重要的资产，北京又是全国房价最高、调控最频繁的城市之一。一套二手房的成交价格同时包含三类信息：建筑本身（面积、户型、楼层、装修、房龄），区位（所在区、所在小区、是否临近地铁），以及成交时点的市场状况（信贷与限购政策、市场预期）。特征价格模型（Rosen，1974）把房价视为这些特征隐含价格的加总，是城市经济学研究住房需求与公共品资本化的基本工具。</p>
+<p>本文利用链家网公开的北京二手房成交数据，围绕三个问题展开。其一是横截面定价：在控制住房结构特征之后，城区、地铁、电梯、装修、产权年限等特征各自带来多大的价格溢价，房龄是否存在折旧。其二是时间维度与政策：2011—2017年北京质量调整后的房价如何演变；2013年“京二十条”、2014年“930”、2015年“330”、2016年“930”、2017年“317”等几轮信贷与限购政策前后，价格和成交量如何变化；核心城区（学区资源集中区）的溢价在房价上涨期是否扩大。其三是方法比较：从对数房价OLS到LightGBM，再到对区、小区使用嵌入层的神经网络，预测能力提高了多少，三类模型给出的边际效应（如地铁溢价、房龄折旧曲线）是否一致；若不一致，原因何在。</p>
+<p>本文的边际贡献有三点。第一，在同一份大样本成交数据上系统比较区级与小区级固定效应下的特征价格，表明“地铁溢价”和“房龄折旧”这两个常被引用的数字对区位控制的精细程度非常敏感。第二，构造质量调整后的月度价格指数，并以周度事件研究刻画2016年“930”和2017年“317”两次收紧政策前后的价格与成交量变化。第三，提出按“信息集”对齐的比较框架：只有当OLS、LightGBM和MLP使用相同的位置信息时，比较它们的边际效应才有意义；在这一框架下三类模型的结论高度一致，机器学习的主要价值在于提升预测精度、刻画非线性与异质性，而非推翻线性模型的经济含义。</p>
+<h1 id="二文献综述与理论框架">二、文献综述与理论框架</h1>
+<h2 id="一特征价格理论">（一）特征价格理论</h2>
+<p>Rosen（1974）证明，在竞争性市场中，异质商品价格函数<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(z)</annotation></semantics></math>对特征<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>k</mi></msub><annotation encoding="application/x-tex">z_k</annotation></semantics></math>的偏导数即该特征的隐含边际价格。实证研究常用半对数形式<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ln</mo><mi>P</mi><mo>=</mo><mi>z</mi><mi>′</mi><mi>β</mi><mo>+</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">\ln P = z&#39;\beta + \varepsilon</annotation></semantics></math>，系数<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\beta_k</annotation></semantics></math>可近似解释为特征<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>带来的百分比溢价，虚拟变量的精确溢价为<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><msub><mi>β</mi><mi>k</mi></msub></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">e^{\beta_k}-1</annotation></semantics></math>。</p>
+<h2 id="二区位交通与学区">（二）区位、交通与学区</h2>
+<p>大量研究发现轨道交通可达性会被资本化进房价（Gibbons和Machin，2005）；学校质量同样显著影响房价，Black（1999）利用学区边界断点识别出这一效应。针对北京，Zheng和Kahn（2008）发现地铁、重点学校和公园等公共品对房价有显著正向影响。这些研究共同强调一个识别难点：好的公共品往往与好的区位同时出现，若对区位的控制过于粗糙，估计出的“地铁溢价”或“学区溢价”会混入其他区位因素。</p>
+<h2 id="三中国住房市场与限购政策">（三）中国住房市场与限购政策</h2>
+<p>Fang等（2016）利用按揭数据构建了中国主要城市的质量调整房价指数，发现一线城市2003—2013年房价年均实际涨幅超过10%。Du和Zhang（2015）、Sun等（2017）分别用反事实方法和双重差分研究了北京的限购政策，发现限购显著抑制了房价涨幅和成交量。本文的数据恰好覆盖北京从2014年放松到2016—2017年再度收紧的完整周期。</p>
+<h2 id="四机器学习与特征价格">（四）机器学习与特征价格</h2>
+<p>Mullainathan和Spiess（2017）指出，机器学习擅长预测（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>y</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat y</annotation></semantics></math>），而经济学关心参数（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>β</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\beta</annotation></semantics></math>），两者需要区分。梯度提升树（Ke等，2017）能自动捕捉非线性与交互效应；实体嵌入（Guo和Berkhahn，2016）把高基数类别变量（如几千个小区）映射为低维向量，相当于一种可学习、可在相似小区之间共享信息的“固定效应”。要从这些模型中读出经济含义，需要借助部分依赖曲线（Friedman，2001）或反事实平均边际效应。</p>
+<h1 id="三数据与变量">三、数据与变量</h1>
+<h2 id="一数据来源与样本清洗">（一）数据来源与样本清洗</h2>
+<p>数据来自Kaggle数据集<em>Housing Price in
+Beijing</em>，由用户Ruiqurm从链家网成交页面采集（https://www.kaggle.com/datasets/ruiqurm/lianjia；原始文件new.csv为GBK编码，共26列），共318,851条二手房成交记录，成交时间主要集中在2011—2017年。每条记录包含成交日期、成交总价与单价、建筑面积、户型、楼层、建成年代、建筑类型与结构、装修、梯户比、是否有电梯、是否满五年、是否近地铁、所在区、小区编号和经纬度。</p>
+<p>原始数据中的“区”只有1—13的编号。本文根据各编号房源的经纬度中心和单价中位数，与北京各区的地理位置对照，识别出编号与区名的对应关系。例如，编号10的中心位于北纬39.91°、东经116.36°，单价中位数全市最高，对应西城区；编号3位于东南五环外，对应链家单列的亦庄开发区。样本清洗步骤见表1。</p>
+<table>
+<caption>表1　样本清洗步骤</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">清洗步骤</th>
+<th style="text-align: right;">剔除样本</th>
+<th style="text-align: right;">剩余样本</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">原始数据</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">318,851</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">成交年份限定为2011—2017年</td>
+<td style="text-align: right;">416</td>
+<td style="text-align: right;">318,435</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">2011年1—5月样本过少</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">318,375</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">列错位、户型字段异常</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">318,354</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">单价低于5,000或高于150,000元/平方米</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">317,354</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">面积小于15或大于400平方米</td>
+<td style="text-align: right;">206</td>
+<td style="text-align: right;">317,148</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">建成年代未知或异常</td>
+<td style="text-align: right;">19,119</td>
+<td style="text-align: right;">298,029</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">楼层信息缺失</td>
+<td style="text-align: right;">985</td>
+<td style="text-align: right;">297,044</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">建筑类型缺失或异常</td>
+<td style="text-align: right;">1,507</td>
+<td style="text-align: right;">295,537</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">房龄为负（期房或录入错误）</td>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">295,430</td>
+</tr>
+</tbody>
+</table>
+<p class="tnote">
+资料来源：作者根据链家成交数据整理。
+</p>
+<p>最终样本为295,430条成交记录（占原始数据的92.7%），覆盖3,736个小区。因变量为成交单价（元/平方米）的自然对数。本文未使用“小区均价”“关注人数”和“在售天数”三个字段：前者是采集时点的小区挂牌均价，与因变量存在机械相关；后两者是交易结果而非住房特征。</p>
+<h2 id="二描述性统计">（二）描述性统计</h2>
+<table>
+<caption>表2　主要变量的描述性统计</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">变量</th>
+<th style="text-align: right;">均值</th>
+<th style="text-align: right;">标准差</th>
+<th style="text-align: right;">最小值</th>
+<th style="text-align: right;">中位数</th>
+<th style="text-align: right;">最大值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">成交单价（元/平方米）</td>
+<td style="text-align: right;">43,973</td>
+<td style="text-align: right;">21,694</td>
+<td style="text-align: right;">5,000</td>
+<td style="text-align: right;">39,126</td>
+<td style="text-align: right;">150,000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">成交总价（万元）</td>
+<td style="text-align: right;">350.0</td>
+<td style="text-align: right;">222.5</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">295</td>
+<td style="text-align: right;">4,800</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">建筑面积（平方米）</td>
+<td style="text-align: right;">82.5</td>
+<td style="text-align: right;">35.4</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">73.8</td>
+<td style="text-align: right;">399.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">卧室数</td>
+<td style="text-align: right;">2.01</td>
+<td style="text-align: right;">0.76</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">卫生间数</td>
+<td style="text-align: right;">1.18</td>
+<td style="text-align: right;">0.42</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">房龄（年）</td>
+<td style="text-align: right;">15.7</td>
+<td style="text-align: right;">8.9</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">67</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">总楼层</td>
+<td style="text-align: right;">13.2</td>
+<td style="text-align: right;">7.8</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">57</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">梯户比</td>
+<td style="text-align: right;">0.38</td>
+<td style="text-align: right;">0.16</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">0.33</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">有电梯（是=1）</td>
+<td style="text-align: right;">0.57</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">近地铁（是=1）</td>
+<td style="text-align: right;">0.60</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">满五年（是=1）</td>
+<td style="text-align: right;">0.65</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p class="tnote">
+注：样本量N = 295,430。资料来源：作者计算。
+</p>
+<p>图1给出成交单价中位数与月度成交量。原始中位数从2012年约2.2万元/平方米上升到2017年3—4月约6.7万元/平方米，成交量在2015—2016年显著放大，2017年3月后迅速萎缩。图2显示了强烈的空间梯度：西城、东城单价中位数超过6万元/平方米，远郊的顺义、房山、门头沟约2—2.5万元/平方米；高价区沿二环、三环和海淀西北部分布。</p>
+<figure>
+<img src="../figures/fig1_trend.png" style="width:88.0%"
+alt="图1　北京二手房成交单价中位数（上）与月度成交量（下）" />
+<figcaption
+aria-hidden="true">图1　北京二手房成交单价中位数（上）与月度成交量（下）</figcaption>
+</figure>
+<p class="fignote">
+注：虚线为主要调控政策出台时间。资料来源：作者根据链家成交数据计算。
+</p>
+<figure>
+<img src="../figures/fig2_district_map.png" style="width:100.0%"
+alt="图2　各区成交单价分布与成交房源的空间分布" />
+<figcaption
+aria-hidden="true">图2　各区成交单价分布与成交房源的空间分布</figcaption>
+</figure>
+<p class="fignote">
+注：（a）按中位数排序，不含异常值；（b）随机抽取6万条成交记录，颜色表示对数单价。资料来源：同图1。
+</p>
+<h1 id="四研究设计">四、研究设计</h1>
+<h2
+id="一基准模型对数单价特征价格回归">（一）基准模型：对数单价特征价格回归</h2>
+<p>设第<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>套住房位于小区<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>、区<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">d(j)</annotation></semantics></math>，在时期<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>成交，基准模型为：</p>
+<div class="equation">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ln</mo><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi><mi>t</mi></mrow></msub><mi>′</mi><mi>β</mi><mo>+</mo><msub><mi>μ</mi><mrow><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub><mo>+</mo><msub><mi>τ</mi><mi>t</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\ln P_{ijt} = X_{ijt}&#39;\beta + \mu_{d(j)} + \tau_t + \varepsilon_{ijt}</annotation></semantics></math>
+<span class="eqno">（1）</span></p>
+</div>
+<p>其中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>包括对数面积、卧室数、客厅数、卫生间数、总楼层、梯户比、是否有电梯、是否近地铁、是否满五年，以及房龄分段（以0—5年为基准）、楼层位置（以中楼层为基准）、建筑类型（以板楼为基准）、装修（以简装为基准）和建筑结构（以钢混为基准）的虚拟变量。本文估计三个逐步加强控制的设定：M1控制区固定效应和年份固定效应；M2控制区固定效应和年月固定效应，其月度固定效应同时构成特征价格指数；M3以小区固定效应替代区固定效应，即只利用同一小区内部不同房源之间的差异识别<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>。M3通过组内去均值吸收3,736个小区固定效应。所有标准误均在小区层面聚类。</p>
+<h2 id="二时间维度的分析方法">（二）时间维度的分析方法</h2>
+<p>第一，以M2、M3的年月固定效应<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><annotation encoding="application/x-tex">\hat\tau_t</annotation></semantics></math>构造特征价格指数<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><msup><mi>e</mi><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub></msup></mrow><annotation encoding="application/x-tex">I_t = 100\,e^{\hat\tau_t}</annotation></semantics></math>，并以2012年平均值为100，以剔除不同时期成交房源构成变化的影响。第二，按政策节点把样本期划分为五个阶段，计算各阶段指数的累计涨幅和年化涨幅。第三，在M2中加入“近地铁”“满五年”“东城+西城”“海淀”与年份的交互项，考察溢价随时间的变化。第四，分别以2016年9月30日和2017年3月17日为事件日，取事件前16周至事件后20周的样本，在控制住房特征与区固定效应后估计相对事件前一周的周固定效应。</p>
+<h2 id="三lightgbm">（三）LightGBM</h2>
+<p>LightGBM是基于直方图的梯度提升决策树。特征包括全部数值型住房特征、房龄、成交月份序号，以及作为类别变量直接输入的区、楼层位置、建筑类型、装修和建筑结构。主要超参数为：学习率0.08，叶子数127，叶节点最少样本40，行、列采样比例0.8，L2正则1。训练集中留出10%用于早停（耐心值100轮）。</p>
+<h2 id="四带实体嵌入层的多层感知机">（四）带实体嵌入层的多层感知机</h2>
+<p>MLP的输入由两部分组成：标准化后的11个数值特征，以及类别变量的嵌入向量，即区（4维）、成交月份（8维）、小区（16维）、楼层位置、建筑类型、装修和结构（2—3维）。嵌入向量与数值特征拼接后经过512—256—64三个ReLU隐藏层（Dropout比例0.1）输出对数单价，以AdamW优化器和单周期学习率训练30轮。为处理测试集中未出现的小区，训练时随机将3%样本的小区编号置为“未知”，使模型学到一个回退嵌入。小区嵌入可理解为一种非线性的、可在相似小区之间共享信息的小区固定效应。</p>
+<h2 id="五按信息集对齐的比较框架">（五）按信息集对齐的比较框架</h2>
+<p>比较不同模型的边际效应，首先要保证它们使用的信息相同。本文据此设置两组模型（表3）。所有模型使用相同的80%/20%随机划分，在测试集上报告R²、对数均方根误差（RMSE）和单价的平均绝对百分比误差（MAPE）。</p>
+<table>
+<caption>表3　按信息集对齐的模型设置</caption>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">信息集</th>
+<th style="text-align: left;">OLS</th>
+<th style="text-align: left;">LightGBM</th>
+<th style="text-align: left;">MLP</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">A：住房特征 + 区 + 成交月份</td>
+<td style="text-align: left;">M2（区 + 年月固定效应）</td>
+<td style="text-align: left;">LightGBM-A</td>
+<td style="text-align: left;">MLP-A（区、月份嵌入）</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">B：再加入小区级位置</td>
+<td style="text-align: left;">M3（小区 + 年月固定效应）</td>
+<td style="text-align: left;">LightGBM-B（加入经纬度）</td>
+<td style="text-align: left;">MLP-B（加入小区嵌入）</td>
+</tr>
+</tbody>
+</table>
+<p>对二元特征<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>（如近地铁），定义反事实平均边际效应（AME）：</p>
+<div class="equation">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">AME</mtext><mi>D</mi></msub><mo>=</mo><mo>exp</mo><mo minsize="1.8" maxsize="1.8" stretchy="false" form="prefix">{</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mover><mi>f</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>;</mo><mi>D</mi><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mover><mi>f</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>;</mo><mi>D</mi><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo minsize="1.8" maxsize="1.8" stretchy="false" form="postfix">}</mo><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\text{AME}_D = \exp\Big\{\frac{1}{N}\sum_{i=1}^{N} \big[\hat f(x_i; D=1) - \hat f(x_i; D=0)\big]\Big\} - 1</annotation></semantics></math>
+<span class="eqno">（2）</span></p>
+</div>
+<p>即把测试集中每套住房的<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>分别设为1和0，比较预测的对数单价。对OLS而言，AME恰好等于<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mi>D</mi></msub></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">e^{\hat\beta_D}-1</annotation></semantics></math>，因此三类模型可以在同一尺度上比较。面积以“面积增加10%”的反事实计算弹性，房龄以部分依赖曲线（PDP）表示。边际效应在3万条测试样本上计算。</p>
+<h1 id="五实证结果">五、实证结果</h1>
+<h2 id="一结构特征的隐含价格">（一）结构特征的隐含价格</h2>
+<p>表4报告了三个OLS设定的主要系数。M1和M2的R²分别为0.759和0.795，换成小区固定效应后（M3）上升到0.931，说明小区之间的区位差异解释了相当大一部分单价差异。</p>
+<div class="regtab">
+<table>
+<caption>表4　对数单价特征价格回归结果</caption>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 26%" />
+<col style="width: 26%" />
+<col style="width: 26%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">变量</th>
+<th style="text-align: center;">（1）M1</th>
+<th style="text-align: center;">（2）M2</th>
+<th style="text-align: center;">（3）M3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ln（面积）</td>
+<td style="text-align: center;">−0.196***</td>
+<td style="text-align: center;">−0.192***</td>
+<td style="text-align: center;">−0.210***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.024)</td>
+<td style="text-align: center;">(0.024)</td>
+<td style="text-align: center;">(0.012)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">卧室数</td>
+<td style="text-align: center;">0.023***</td>
+<td style="text-align: center;">0.022***</td>
+<td style="text-align: center;">0.027***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.007)</td>
+<td style="text-align: center;">(0.007)</td>
+<td style="text-align: center;">(0.003)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">客厅数</td>
+<td style="text-align: center;">0.048***</td>
+<td style="text-align: center;">0.052***</td>
+<td style="text-align: center;">0.028***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.005)</td>
+<td style="text-align: center;">(0.005)</td>
+<td style="text-align: center;">(0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">梯户比</td>
+<td style="text-align: center;">0.152***</td>
+<td style="text-align: center;">0.159***</td>
+<td style="text-align: center;">0.097***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.023)</td>
+<td style="text-align: center;">(0.023)</td>
+<td style="text-align: center;">(0.009)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">有电梯</td>
+<td style="text-align: center;">0.068***</td>
+<td style="text-align: center;">0.069***</td>
+<td style="text-align: center;">0.027***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.016)</td>
+<td style="text-align: center;">(0.016)</td>
+<td style="text-align: center;">(0.006)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">近地铁</td>
+<td style="text-align: center;">0.095***</td>
+<td style="text-align: center;">0.094***</td>
+<td style="text-align: center;">−0.006**</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.010)</td>
+<td style="text-align: center;">(0.010)</td>
+<td style="text-align: center;">(0.003)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">满五年</td>
+<td style="text-align: center;">0.005*</td>
+<td style="text-align: center;">0.026***</td>
+<td style="text-align: center;">0.020***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.003)</td>
+<td style="text-align: center;">(0.003)</td>
+<td style="text-align: center;">(0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">房龄21—25年</td>
+<td style="text-align: center;">0.031</td>
+<td style="text-align: center;">0.024</td>
+<td style="text-align: center;">−0.025**</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.021)</td>
+<td style="text-align: center;">(0.021)</td>
+<td style="text-align: center;">(0.010)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">房龄31—40年</td>
+<td style="text-align: center;">0.045*</td>
+<td style="text-align: center;">0.038</td>
+<td style="text-align: center;">−0.039***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.024)</td>
+<td style="text-align: center;">(0.024)</td>
+<td style="text-align: center;">(0.011)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">房龄40年以上</td>
+<td style="text-align: center;">0.053*</td>
+<td style="text-align: center;">0.049*</td>
+<td style="text-align: center;">−0.084***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.027)</td>
+<td style="text-align: center;">(0.027)</td>
+<td style="text-align: center;">(0.013)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">顶层</td>
+<td style="text-align: center;">−0.059***</td>
+<td style="text-align: center;">−0.059***</td>
+<td style="text-align: center;">−0.052***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.003)</td>
+<td style="text-align: center;">(0.003)</td>
+<td style="text-align: center;">(0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">塔楼</td>
+<td style="text-align: center;">−0.069***</td>
+<td style="text-align: center;">−0.069***</td>
+<td style="text-align: center;">−0.020***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.015)</td>
+<td style="text-align: center;">(0.015)</td>
+<td style="text-align: center;">(0.007)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">精装</td>
+<td style="text-align: center;">0.056***</td>
+<td style="text-align: center;">0.056***</td>
+<td style="text-align: center;">0.026***</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: center;">(0.002)</td>
+<td style="text-align: center;">(0.002)</td>
+<td style="text-align: center;">(0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">其他控制变量</td>
+<td style="text-align: center;">控制</td>
+<td style="text-align: center;">控制</td>
+<td style="text-align: center;">控制</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">区固定效应</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: center;">否</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">小区固定效应</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">是</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">年份固定效应</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">否</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">年月固定效应</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: center;">是</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">观测值</td>
+<td style="text-align: center;">295,430</td>
+<td style="text-align: center;">295,430</td>
+<td style="text-align: center;">295,430</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R²</td>
+<td style="text-align: center;">0.759</td>
+<td style="text-align: center;">0.795</td>
+<td style="text-align: center;">0.931</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="tnote">
+注：因变量为成交单价的自然对数。括号内为小区层面聚类稳健标准误；***、**、*分别表示在1%、5%、10%的水平上显著。基准组为房龄0—5年、中楼层、板楼、简装、钢混结构。其他控制变量包括卫生间数、总楼层、其余楼层位置与房龄分段、其余建筑类型、装修与建筑结构。M3的组内R²为0.852。资料来源：作者计算。
+</p>
+<p>结构特征的估计符合直觉，且在三个设定之间较为稳定。面积弹性约为−0.2：同一区位，面积每大10%，单价约低2%，反映了小户型的“总价门槛效应”。顶层比中楼层便宜约5%—6%；塔楼比板楼便宜约7%（M2），与北京购房者偏好南北通透板楼的习惯一致；精装比简装贵约5.8%（M2），在小区内部比较时降至2.7%。有电梯的溢价从M2的7.2%降到M3的2.8%，梯户比的系数也减小约40%，说明这些设施与区位高度相关。</p>
+<h2
+id="二区位溢价城区是首要定价因素">（二）区位溢价：城区是首要定价因素</h2>
+<p>图3给出了各区相对朝阳区的溢价。在控制住房特征和成交月份后，西城溢价54.7%，东城36.9%，海淀30.4%；丰台、石景山小幅折价，昌平、大兴、亦庄、通州、门头沟折价27%—33%，顺义38%，房山达46%。同一套“标准住房”位于西城时的单价约为位于房山时的2.9倍。西城、东城和海淀正是北京优质中小学最集中的三个区，城区溢价中有相当部分可以理解为学区价值的资本化；但由于数据缺少学校信息，本文无法将学区效应与其他核心区优势（就业可达性、历史街区、医疗资源）完全分离。LightGBM和MLP以反事实方法算出的区溢价与OLS几乎重合，最大差异出现在东城（OLS为36.9%，机器学习为41%—42%），其余各区相差不超过4个百分点。</p>
+<figure>
+<img src="../figures/fig6_district_me.png" style="width:88.0%"
+alt="图3　各区相对朝阳区的价格溢价" />
+<figcaption
+aria-hidden="true">图3　各区相对朝阳区的价格溢价</figcaption>
+</figure>
+<p class="fignote">
+注：信息集A下三类模型的反事实平均边际效应。资料来源：作者计算。
+</p>
+<h2
+id="三地铁溢价主要来自小区之间的区位差异">（三）地铁溢价：主要来自小区之间的区位差异</h2>
+<p>“近地铁”的溢价对区位控制最为敏感。在区级设定（M1、M2）中，近地铁住房贵约9.9%，且在1%水平上显著；在小区固定效应下（M3），系数变为−0.6%。原因在于“近地铁”基本是小区层面的属性：原始数据4,035个小区中只有570个小区内部同时存在“近地铁”和“不近地铁”的记录，这部分变化很可能来自新线开通后标签的更新。因此，9.9%的溢价衡量的是地铁沿线小区相对同区非沿线小区的价格差，其中既有地铁可达性本身的价值，也混入了沿线小区开发更早、配套更全等区位因素；而M3接近零的估计说明，在同一小区内部，新增“近地铁”标签并未带来额外溢价，可能是因为地铁规划在开通前就已被资本化。机器学习模型复现了同样的模式（见本部分第（五）小节）。分区计算（LightGBM-A）还显示，地铁溢价在朝阳（11.9%）、海淀（8.8%）、昌平（8.1%）等通勤需求大的区最高，在地铁网络已经十分密集的东城最低（3.3%）。</p>
+<h2
+id="四房龄折旧被区位混杂掩盖的效应">（四）房龄折旧：被区位混杂掩盖的效应</h2>
+<p>图4比较了三类模型给出的房龄—价格曲线。只控制到区时（图4a），OLS的房龄分段系数呈“先降后升”，40年以上的老房反而比新房贵约5%，MLP和LightGBM的部分依赖曲线同样平缓甚至上翘。这并不意味着老房不折旧，而是“老房位置好”：北京20世纪80—90年代建成的单位房、老公房集中在二环、三环以内，同一区内也是越老越靠近中心。控制到小区后（图4b），三类模型都给出单调的折旧曲线：OLS中房龄21—25年的住房比新房便宜约2.5%，40年以上便宜约8.1%；MLP-B在48年处为−8.0%，与OLS几乎一致；LightGBM-B以经纬度而非小区编号刻画区位，折旧更陡（50年约−15%）。可见，房龄折旧的识别同样依赖精细的区位控制。平均每10年约折价2%，远低于建筑物的物理折旧速度，说明北京房价主要由土地（区位）价值而非建筑价值决定。</p>
+<figure>
+<img src="../figures/fig7_age_pdp.png" style="width:96.0%"
+alt="图4　房龄折旧曲线" />
+<figcaption aria-hidden="true">图4　房龄折旧曲线</figcaption>
+</figure>
+<p class="fignote">
+注：灰色折线为OLS房龄分段系数，实线和虚线分别为LightGBM和MLP的部分依赖曲线，均相对房龄0—5年。资料来源：作者计算。
+</p>
+<h2
+id="五时间维度房价走势与限购政策">（五）时间维度：房价走势与限购政策</h2>
+<h3 id="质量调整后的价格指数">1. 质量调整后的价格指数</h3>
+<p>图5显示，M2和M3构造的特征价格指数走势基本一致。以2012年平均值为100，指数在2017年4月达到峰值283.4（M3为294），即五年多上涨约1.8倍，此后至2017年12月回落至240.7。原始中位数指数在峰值附近（270）低于特征价格指数，说明2016—2017年高峰期成交结构向郊区、低单价房源倾斜，原始中位数低估了这一时期的真实涨幅。</p>
+<figure>
+<img src="../figures/fig3_index.png" style="width:88.0%"
+alt="图5　北京二手房月度价格指数" />
+<figcaption aria-hidden="true">图5　北京二手房月度价格指数</figcaption>
+</figure>
+<p class="fignote">
+注：2012年平均值 = 100。资料来源：作者计算。
+</p>
+<table>
+<caption>表5　各政策阶段的特征价格指数变化</caption>
+<colgroup>
+<col style="width: 11%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">阶段</th>
+<th style="text-align: center;">区间</th>
+<th style="text-align: center;">月数</th>
+<th style="text-align: center;">起点</th>
+<th style="text-align: center;">终点</th>
+<th style="text-align: center;">累计涨幅（%）</th>
+<th style="text-align: center;">年化涨幅（%）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">限购后平稳期</td>
+<td style="text-align: center;">2012.01—2013.03</td>
+<td style="text-align: center;">14</td>
+<td style="text-align: center;">86.8</td>
+<td style="text-align: center;">132.4</td>
+<td style="text-align: center;">52.5</td>
+<td style="text-align: center;">43.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">京二十条（20%个税）</td>
+<td style="text-align: center;">2013.03—2014.09</td>
+<td style="text-align: center;">18</td>
+<td style="text-align: center;">132.4</td>
+<td style="text-align: center;">131.6</td>
+<td style="text-align: center;">−0.6</td>
+<td style="text-align: center;">−0.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">宽松期（930、330）</td>
+<td style="text-align: center;">2014.09—2016.09</td>
+<td style="text-align: center;">24</td>
+<td style="text-align: center;">131.6</td>
+<td style="text-align: center;">224.0</td>
+<td style="text-align: center;">70.3</td>
+<td style="text-align: center;">30.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2016年930收紧</td>
+<td style="text-align: center;">2016.09—2017.03</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: center;">224.0</td>
+<td style="text-align: center;">281.5</td>
+<td style="text-align: center;">25.6</td>
+<td style="text-align: center;">57.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">317新政后</td>
+<td style="text-align: center;">2017.03—2017.12</td>
+<td style="text-align: center;">9</td>
+<td style="text-align: center;">281.5</td>
+<td style="text-align: center;">240.7</td>
+<td style="text-align: center;">−14.5</td>
+<td style="text-align: center;">−18.8</td>
+</tr>
+</tbody>
+</table>
+<p class="tnote">
+注：基于M2的年月固定效应，2012年平均值 = 100。资料来源：作者计算。
+</p>
+<p>表5把样本期划分为五个政策阶段。2011年限购后，房价在2011年下半年短暂回落，2012年随货币政策放松快速回升；2013年“京二十条”之后的18个月里，指数基本走平，2014年2—9月还出现了约14%的回调。2014年“930”（认贷不认房）和2015年“330”（降低二套首付比例、营业税免征年限由5年缩短为2年）开启了宽松周期，两年内指数上涨70%。2016年“930”并未立即终止上涨，此后半年内指数又上涨25.6%；直到2017年“317”实行“认房又认贷”、大幅提高二套首付比例，价格才出现转折。</p>
+<h3 id="周度事件研究">2. 周度事件研究</h3>
+<p>图6在周度上观察两次收紧政策。“930”前8周，质量调整后价格平均每周上涨2.3%；政策后8周，周涨幅骤降至0.1%，周成交量从约2,560套降至约1,260套（−51%）。但约两个月后涨势恢复，政策后第12—20周价格比政策前高出约10%。“317”的效果明显更强：政策前8周每周上涨1.5%，政策后转为每周下跌0.6%，第12—20周价格平均比政策前低9.3%；周成交量从约1,970套降至约390套（−80%）。两次政策都呈现“量先于价”：成交量在政策当周即大幅萎缩，而价格调整滞后数周。这与Du和Zhang（2015）、Sun等（2017）关于限购主要通过压缩需求发挥作用的结论一致。需要指出，这里的事件研究没有对照组，估计的是政策前后价格路径的变化，不能完全排除同期其他冲击的影响。</p>
+<figure>
+<img src="../figures/fig5_event_study.png" style="width:96.0%"
+alt="图6　“930”与“317”新政的周度事件研究" />
+<figcaption
+aria-hidden="true">图6　“930”与“317”新政的周度事件研究</figcaption>
+</figure>
+<p class="fignote">
+注：控制住房特征与区固定效应，以政策前一周为基准，阴影为95%置信区间；春节所在周成交过少，已略去。资料来源：作者计算。
+</p>
+<h3 id="溢价随时间的变化">3. 溢价随时间的变化</h3>
+<p>图7在M2中加入溢价与年份的交互项。东城和西城相对朝阳的溢价从2011年的30.5%持续扩大到2016年的56.1%，2017年回落至49.6%；海淀也在2015—2016年达到高点。核心区溢价在宽松期扩张最快，与2015—2016年“学区房热”的市场现象一致，也说明在房价上涨期，稀缺区位资产的涨幅更大。近地铁溢价则相当稳定（8%—11%），2017年略有下降。满五年溢价呈现清晰的税收资本化特征：2013年“京二十条”严格执行20%个人所得税后，满五年溢价升至6.3%的高点；2015年“330”将营业税免征年限从5年缩短为2年，满五年在营业税上的优势消失，溢价随即从4.0%降至2.3%；2017年卖方市场下已接近零。</p>
+<figure>
+<img src="../figures/fig4_premia_by_year.png" style="width:96.0%"
+alt="图7　各类溢价随年份的变化" />
+<figcaption aria-hidden="true">图7　各类溢价随年份的变化</figcaption>
+</figure>
+<p class="fignote">
+注：基于M2加入溢价与年份的交互项估计，阴影为95%置信区间。资料来源：作者计算。
+</p>
+<h2 id="六olslightgbm与mlp的比较">（六）OLS、LightGBM与MLP的比较</h2>
+<h3 id="预测表现">1. 预测表现</h3>
+<p>表6显示，在两个信息集下LightGBM的预测精度都最高。信息集A中，LightGBM把测试集R²从OLS的0.795提高到0.903，单价MAPE从16.9%降到10.3%，MLP介于两者之间。加入小区级位置后，三类模型的差距明显缩小：OLS（M3）的R²为0.928，MLP-B为0.950，LightGBM-B为0.955，MAPE在6.4%—8.9%之间。也就是说，加入精细位置信息带来的提升大于更换模型带来的提升。LightGBM的特征重要性（按增益）同样印证了这一点：成交月份（40%）、区（33%）和经纬度（17%）合计占九成以上，住房结构特征合计不到10%。</p>
+<table>
+<caption>表6　测试集预测表现</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">模型</th>
+<th style="text-align: center;">信息集</th>
+<th style="text-align: center;">R²</th>
+<th style="text-align: center;">RMSE（对数）</th>
+<th style="text-align: center;">MAPE（%）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">OLS-M2</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">0.795</td>
+<td style="text-align: center;">0.214</td>
+<td style="text-align: center;">16.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LightGBM-A</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">0.903</td>
+<td style="text-align: center;">0.147</td>
+<td style="text-align: center;">10.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MLP-A</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">0.863</td>
+<td style="text-align: center;">0.175</td>
+<td style="text-align: center;">13.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">OLS-M3</td>
+<td style="text-align: center;">B</td>
+<td style="text-align: center;">0.928</td>
+<td style="text-align: center;">0.127</td>
+<td style="text-align: center;">8.9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LightGBM-B</td>
+<td style="text-align: center;">B</td>
+<td style="text-align: center;">0.955</td>
+<td style="text-align: center;">0.101</td>
+<td style="text-align: center;">6.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP-B</td>
+<td style="text-align: center;">B</td>
+<td style="text-align: center;">0.950</td>
+<td style="text-align: center;">0.106</td>
+<td style="text-align: center;">7.0</td>
+</tr>
+</tbody>
+</table>
+<p class="tnote">
+注：测试集样本量为59,133。资料来源：作者计算。
+</p>
+<h3 id="边际效应">2. 边际效应</h3>
+<p>表7是本文最关注的结果。在同一信息集内，三类模型给出的边际效应高度一致：信息集A中，近地铁溢价为8.2%—9.9%，电梯为5.7%—7.2%，满五年为2.2%—2.7%，面积弹性为−0.19至−0.21；信息集B中，近地铁溢价降至−0.6%—3.2%，电梯降至2.8%—3.4%，精装降至2.7%—2.9%。换言之，边际效应的差异主要来自信息集（控制了多少区位信息），而非模型形式。信息集B中机器学习模型的近地铁溢价仍略高于OLS，原因在于LightGBM-B以经纬度近似区位、MLP的小区嵌入受到正则化约束，都不像固定效应那样完全吸收小区均值。</p>
+<table>
+<caption>表7　三类模型的平均边际效应比较</caption>
+<colgroup>
+<col style="width: 13%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">模型</th>
+<th style="text-align: center;">近地铁（%）</th>
+<th style="text-align: center;">有电梯（%）</th>
+<th style="text-align: center;">满五年（%）</th>
+<th style="text-align: center;">精装vs简装（%）</th>
+<th style="text-align: center;">面积弹性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">OLS-M2</td>
+<td style="text-align: center;">9.9</td>
+<td style="text-align: center;">7.2</td>
+<td style="text-align: center;">2.7</td>
+<td style="text-align: center;">5.8</td>
+<td style="text-align: center;">−0.19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LightGBM-A</td>
+<td style="text-align: center;">8.2</td>
+<td style="text-align: center;">5.7</td>
+<td style="text-align: center;">2.2</td>
+<td style="text-align: center;">3.8</td>
+<td style="text-align: center;">−0.21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MLP-A</td>
+<td style="text-align: center;">8.5</td>
+<td style="text-align: center;">5.7</td>
+<td style="text-align: center;">2.6</td>
+<td style="text-align: center;">5.0</td>
+<td style="text-align: center;">−0.21</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">OLS-M3</td>
+<td style="text-align: center;">−0.6</td>
+<td style="text-align: center;">2.8</td>
+<td style="text-align: center;">2.0</td>
+<td style="text-align: center;">2.7</td>
+<td style="text-align: center;">−0.21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LightGBM-B</td>
+<td style="text-align: center;">1.4</td>
+<td style="text-align: center;">3.4</td>
+<td style="text-align: center;">1.9</td>
+<td style="text-align: center;">2.9</td>
+<td style="text-align: center;">−0.27</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP-B</td>
+<td style="text-align: center;">3.2</td>
+<td style="text-align: center;">2.8</td>
+<td style="text-align: center;">1.9</td>
+<td style="text-align: center;">2.7</td>
+<td style="text-align: center;">−0.25</td>
+</tr>
+</tbody>
+</table>
+<p class="tnote">
+注：二元变量为式（2）定义的反事实平均边际效应；面积弹性为面积增加10%时对数单价的变化除以ln1.1。OLS的AME即<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mover><mi>β</mi><mo accent="true">̂</mo></mover></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">e^{\hat\beta}-1</annotation></semantics></math>。在3万条测试样本上计算。资料来源：作者计算。
+</p>
+<p>机器学习的附加价值在于刻画非线性和异质性：MLP的房龄曲线平滑地显示折旧在20年后加速；LightGBM能自动发现地铁溢价在朝阳、海淀等区更大。这些信息在线性模型中需要事先设定交互项才能得到。</p>
+<h1 id="六讨论与研究局限">六、讨论与研究局限</h1>
+<p>本文存在以下局限。第一，识别问题。本文的特征价格系数是条件相关而非严格意义上的因果效应。小区固定效应能吸收不随时间变化的区位因素，但无法排除小区内部未观测的房屋质量差异（朝向、景观、学位是否已被占用等）。地铁和学区的因果效应需要借助新线开通或学区划片调整等准自然实验来识别。第二，数据代表性。数据来自链家一家中介，2011—2012年的覆盖范围较小（2011年1—5月仅约60条），且偏向链家门店密集的城区，对远郊区和新房市场的代表性有限。第三，学区变量缺失。本文以核心城区溢价近似学区价值，若能匹配小区对口学校信息，可以更直接地估计学区溢价。第四，时间外推。本文以随机划分评价预测精度，树模型对成交月份的处理是“查表”式的，无法外推到样本期之后；若用于房价预测，需要更严格的按时间切分的验证。</p>
+<h1 id="七结论与政策启示">七、结论与政策启示</h1>
+<p>本文利用链家北京二手房29.5万条成交记录，按“OLS—LightGBM—嵌入层MLP”的路线研究了北京二手房的特征价格，得到以下结论。</p>
+<p>第一，区位决定房价。控制住房特征后，西城、东城、海淀相对朝阳溢价30%—55%，远郊区折价27%—46%；成交时间与区位合计贡献了LightGBM九成以上的增益，住房结构特征的边际作用相对有限。</p>
+<p>第二，地铁溢价和房龄折旧都高度依赖区位控制。区级设定下近地铁溢价约10%，但几乎全部来自小区之间的差异；只有控制到小区，才能看到老房每10年约2%的折旧，40年以上折价约8%。</p>
+<p>第三，政策与价格周期。质量调整后房价在2012—2017年间上涨约1.8倍，宽松期年化涨幅约30%；2016年“930”只是暂时放缓了涨势，2017年“317”才使价格转向下跌，周成交量下降约80%。核心城区溢价在上涨期显著扩大，满五年溢价随2013年个人所得税和2015年营业税政策的调整而变化，体现了税收资本化。</p>
+<p>第四，模型比较。LightGBM预测最准，MLP的小区嵌入能达到接近的精度；但在同一信息集下，三类模型的边际效应高度一致。</p>
+<p>上述结论有两点政策与研究启示。其一，评估地铁、学区等公共品的资本化效应时，必须把区位控制到小区乃至更细的层面，否则会把一般区位优势误读为公共品价值；“认房又认贷”等直接压缩需求的限购措施，对价格的冲击明显强于单纯调整首付比例。其二，对经济学问题而言，“控制了什么”比“用什么模型”更重要：机器学习最有价值的用途是提高预测精度、检验函数形式和发现异质性，而固定效应OLS仍是解释隐含价格最透明的工具。</p>
+<section id="参考文献" class="refs">
+<h1>参考文献</h1>
+<p>
+Black S E. 1999. Do Better Schools Matter? Parental Valuation of
+Elementary Education[J]. Quarterly Journal of Economics, 114(2):
+577-599.
+</p>
+<p>
+Du Z, Zhang L. 2015. Home-purchase Restriction, Property Tax and Housing
+Price in China: A Counterfactual Analysis[J]. Journal of Econometrics,
+188(2): 558-568.
+</p>
+<p>
+Fang H, Gu Q, Xiong W, Zhou L A. 2016. Demystifying the Chinese Housing
+Boom[J]. NBER Macroeconomics Annual, 30(1): 105-166.
+</p>
+<p>
+Friedman J H. 2001. Greedy Function Approximation: A Gradient Boosting
+Machine[J]. Annals of Statistics, 29(5): 1189-1232.
+</p>
+<p>
+Gibbons S, Machin S. 2005. Valuing Rail Access Using Transport
+Innovations[J]. Journal of Urban Economics, 57(1): 148-169.
+</p>
+<p>
+Guo C, Berkhahn F. 2016. Entity Embeddings of Categorical
+Variables[EB/OL]. arXiv: 1604.06737.
+</p>
+<p>
+Ke G, Meng Q, Finley T, et al. 2017. LightGBM: A Highly Efficient
+Gradient Boosting Decision Tree[C]//Advances in Neural Information
+Processing Systems 30. Red Hook: Curran Associates: 3146-3154.
+</p>
+<p>
+Mullainathan S, Spiess J. 2017. Machine Learning: An Applied Econometric
+Approach[J]. Journal of Economic Perspectives, 31(2): 87-106.
+</p>
+<p>
+Rosen S. 1974. Hedonic Prices and Implicit Markets: Product
+Differentiation in Pure Competition[J]. Journal of Political Economy,
+82(1): 34-55.
+</p>
+<p>
+Sun W, Zheng S, Geltner D M, Wang R. 2017. The Housing Market Effects of
+Local Home Purchase Restrictions: Evidence from Beijing[J]. Journal of
+Real Estate Finance and Economics, 55(3): 288-312.
+</p>
+<p>
+Zheng S, Kahn M E. 2008. Land and Residential Property Markets in a
+Booming Economy: New Evidence from Beijing[J]. Journal of Urban
+Economics, 63(2): 743-757.
+</p>
+</section>
+<div class="english">
+<p class="etitle">
+How Are Subway Access, Urban Districts and Building Age Priced? Hedonic
+and Machine-Learning Evidence from Beijing’s Second-hand Housing Market
+</p>
+<p class="eauthor">
+[Author Name]
+</p>
+<p class="eaffil">
+([Affiliation], [City] [Postcode], China)
+</p>
+<p>
+<b>Abstract:</b> Using 295,430 second-hand housing transactions recorded
+by Lianjia in Beijing between 2011 and 2017, this paper estimates
+hedonic price functions to measure subway, district and building-age
+effects, builds a quality-adjusted price index to study
+purchase-restriction policies, and compares the marginal effects implied
+by log-price OLS, LightGBM and a multilayer perceptron with entity
+embeddings. Four findings emerge. First, location is the dominant price
+determinant: holding housing attributes fixed, Xicheng, Dongcheng and
+Haidian sell at premiums of 55%, 37% and 30% over Chaoyang, and all
+three models agree. Second, the subway premium is about 9.9% with
+district fixed effects but falls to −0.6% with community fixed effects,
+while depreciation appears only once communities are controlled for
+(about −8% after 40 years); both depend heavily on how finely location
+is controlled. Third, quality-adjusted prices rose about 1.8-fold from
+2012 to 2017; the September 2016 tightening only paused the increase,
+whereas the March 2017 policy reversed it and cut weekly transactions by
+about 80%. Fourth, LightGBM predicts best, but within the same
+information set the three models deliver nearly identical marginal
+effects: differences in conclusions stem from the information set rather
+than from the model class.
+</p>
+<p>
+<b>Key Words:</b> Hedonic Price Model; Subway Premium; Depreciation;
+Purchase Restriction; Machine Learning
+</p>
+<p>
+<b>JEL Classification:</b> R21; R31; C45
+</p>
+</div>
+</body>
+</html>
