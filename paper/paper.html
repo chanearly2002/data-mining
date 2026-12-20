@@ -44,7 +44,7 @@ Kaggle 用户 Ruiqurm 公开的链家成交数据，文责自负。</span>
 <div class="abstract">
 <p>
 <span
-class="label">摘　要：</span>本文利用链家网北京二手房29.5万条成交记录（2011—2017年），在特征价格模型框架下考察地铁溢价、城区溢价与房龄折旧，构建质量调整后的房价指数以分析限购政策的影响，并比较对数房价OLS、LightGBM与带实体嵌入层的多层感知机（MLP）所给出的边际效应。研究发现：第一，区位是首要定价因素，控制住房特征后，西城、东城、海淀相对朝阳分别溢价55%、37%和30%，三类模型的估计几乎一致；第二，近地铁溢价在区固定效应下约为9.9%，在小区固定效应下降至−0.6%，房龄折旧则只有在控制小区后才显现（40年以上折价约8%），二者都高度依赖区位控制的精细程度；第三，2012—2017年质量调整后房价上涨约1.8倍，2016年“930”新政仅暂时放缓涨势，2017年“317”新政后价格转跌、周成交量下降约80%；第四，LightGBM预测精度最高，但在相同信息集下三类模型的边际效应高度一致，结论差异主要来自信息集而非模型形式。
+class="label">摘　要：</span>本文利用链家网北京二手房29.5万条成交记录（2011—2017年），在特征价格模型框架下考察地铁溢价、城区溢价与房龄折旧，构建质量调整后的房价指数以分析限购政策的影响，并比较对数房价OLS、LightGBM与带实体嵌入层的多层感知机（MLP）所给出的边际效应。研究发现：第一，区位是首要定价因素，控制住房特征后，西城、东城、海淀相对朝阳分别溢价55%、37%和30%，三类模型的估计几乎一致；第二，近地铁溢价在区固定效应下约为9.9%，在小区固定效应下降至接近零（−0.6%），房龄折旧则只有在控制小区后才显现（40年以上折价约8%），二者都高度依赖区位控制的精细程度；第三，2012—2017年质量调整后房价上涨约1.8倍，2016年“930”新政仅暂时放缓涨势，2017年“317”新政后价格转跌、周成交量下降约80%；第四，LightGBM预测精度最高，但在相同信息集下三类模型的边际效应高度一致，结论差异主要来自信息集而非模型形式。
 </p>
 <p>
 <span
@@ -561,7 +561,7 @@ aria-hidden="true">图3　各区相对朝阳区的价格溢价</figcaption>
 </p>
 <h2
 id="三地铁溢价主要来自小区之间的区位差异">（三）地铁溢价：主要来自小区之间的区位差异</h2>
-<p>“近地铁”的溢价对区位控制最为敏感。在区级设定（M1、M2）中，近地铁住房贵约9.9%，且在1%水平上显著；在小区固定效应下（M3），系数变为−0.6%。原因在于“近地铁”基本是小区层面的属性：原始数据4,035个小区中只有570个小区内部同时存在“近地铁”和“不近地铁”的记录，这部分变化很可能来自新线开通后标签的更新。因此，9.9%的溢价衡量的是地铁沿线小区相对同区非沿线小区的价格差，其中既有地铁可达性本身的价值，也混入了沿线小区开发更早、配套更全等区位因素；而M3接近零的估计说明，在同一小区内部，新增“近地铁”标签并未带来额外溢价，可能是因为地铁规划在开通前就已被资本化。机器学习模型复现了同样的模式（见本部分第（五）小节）。分区计算（LightGBM-A）还显示，地铁溢价在朝阳（11.9%）、海淀（8.8%）、昌平（8.1%）等通勤需求大的区最高，在地铁网络已经十分密集的东城最低（3.3%）。</p>
+<p>“近地铁”的溢价对区位控制最为敏感。在区级设定（M1、M2）中，近地铁住房贵约9.9%，且在1%水平上显著；在小区固定效应下（M3），系数变为−0.6%。这一结果不应解读为地铁带来负溢价，而是说明M3几乎无法识别地铁溢价。原因在于“近地铁”基本是小区层面的属性：原始数据4,035个小区中，只有570个小区（约占成交记录的27%）内部同时存在“近地铁”和“不近地铁”的记录，其余小区的地铁变量被小区固定效应完全吸收。进一步检查发现，这570个小区内部的差异主要是记录噪声，而非真实的区位变化：同一小区同一月份成交两套以上时，约一半同时出现两种标签；按成交时间排序，各小区标签来回切换次数的中位数为22次，且“近地铁”记录的成交时间并不晚于“不近地铁”记录，与新线开通后标签一次性更新的模式不符。以含噪声的变量识别，系数会向零衰减，M3的估计因而接近零（小区内部的原始对数价差仅为−0.45%）。因此，9.9%的溢价衡量的是地铁沿线小区相对同区非沿线小区的价格差，其中既有地铁可达性本身的价值，也混入了沿线小区开发更早、配套更全等区位因素，应视为地铁溢价的上限；在小区固定效应下，地铁可达性的价值与其他区位因素一起被吸收，需要借助新线开通等准自然实验才能单独识别。机器学习模型复现了同样的模式（见本部分第（五）小节）。分区计算（LightGBM-A）还显示，地铁溢价在朝阳（11.9%）、海淀（8.8%）、昌平（8.1%）等通勤需求大的区最高，在地铁网络已经十分密集的东城最低（3.3%）。</p>
 <h2
 id="四房龄折旧被区位混杂掩盖的效应">（四）房龄折旧：被区位混杂掩盖的效应</h2>
 <p>图4比较了三类模型给出的房龄—价格曲线。只控制到区时（图4a），OLS的房龄分段系数呈“先降后升”，40年以上的老房反而比新房贵约5%，MLP和LightGBM的部分依赖曲线同样平缓甚至上翘。这并不意味着老房不折旧，而是“老房位置好”：北京20世纪80—90年代建成的单位房、老公房集中在二环、三环以内，同一区内也是越老越靠近中心。控制到小区后（图4b），三类模型都给出单调的折旧曲线：OLS中房龄21—25年的住房比新房便宜约2.5%，40年以上便宜约8.1%；MLP-B在48年处为−8.0%，与OLS几乎一致；LightGBM-B以经纬度而非小区编号刻画区位，折旧更陡（50年约−15%）。可见，房龄折旧的识别同样依赖精细的区位控制。平均每10年约折价2%，远低于建筑物的物理折旧速度，说明北京房价主要由土地（区位）价值而非建筑价值决定。</p>
@@ -824,7 +824,7 @@ alt="图7　各类溢价随年份的变化" />
 <h1 id="七结论与政策启示">七、结论与政策启示</h1>
 <p>本文利用链家北京二手房29.5万条成交记录，按“OLS—LightGBM—嵌入层MLP”的路线研究了北京二手房的特征价格，得到以下结论。</p>
 <p>第一，区位决定房价。控制住房特征后，西城、东城、海淀相对朝阳溢价30%—55%，远郊区折价27%—46%；成交时间与区位合计贡献了LightGBM九成以上的增益，住房结构特征的边际作用相对有限。</p>
-<p>第二，地铁溢价和房龄折旧都高度依赖区位控制。区级设定下近地铁溢价约10%，但几乎全部来自小区之间的差异；只有控制到小区，才能看到老房每10年约2%的折旧，40年以上折价约8%。</p>
+<p>第二，地铁溢价和房龄折旧都高度依赖区位控制。区级设定下近地铁溢价约10%，但几乎全部来自小区之间的差异，小区内部的标签差异主要是记录噪声，无法单独识别地铁的价值；只有控制到小区，才能看到老房每10年约2%的折旧，40年以上折价约8%。</p>
 <p>第三，政策与价格周期。质量调整后房价在2012—2017年间上涨约1.8倍，宽松期年化涨幅约30%；2016年“930”只是暂时放缓了涨势，2017年“317”才使价格转向下跌，周成交量下降约80%。核心城区溢价在上涨期显著扩大，满五年溢价随2013年个人所得税和2015年营业税政策的调整而变化，体现了税收资本化。</p>
 <p>第四，模型比较。LightGBM预测最准，MLP的小区嵌入能达到接近的精度；但在同一信息集下，三类模型的边际效应高度一致。</p>
 <p>上述结论有两点政策与研究启示。其一，评估地铁、学区等公共品的资本化效应时，必须把区位控制到小区乃至更细的层面，否则会把一般区位优势误读为公共品价值；“认房又认贷”等直接压缩需求的限购措施，对价格的冲击明显强于单纯调整首付比例。其二，对经济学问题而言，“控制了什么”比“用什么模型”更重要：机器学习最有价值的用途是提高预测精度、检验函数形式和发现异质性，而固定效应OLS仍是解释隐含价格最透明的工具。</p>
@@ -903,16 +903,17 @@ embeddings. Four findings emerge. First, location is the dominant price
 determinant: holding housing attributes fixed, Xicheng, Dongcheng and
 Haidian sell at premiums of 55%, 37% and 30% over Chaoyang, and all
 three models agree. Second, the subway premium is about 9.9% with
-district fixed effects but falls to −0.6% with community fixed effects,
-while depreciation appears only once communities are controlled for
-(about −8% after 40 years); both depend heavily on how finely location
-is controlled. Third, quality-adjusted prices rose about 1.8-fold from
-2012 to 2017; the September 2016 tightening only paused the increase,
-whereas the March 2017 policy reversed it and cut weekly transactions by
-about 80%. Fourth, LightGBM predicts best, but within the same
-information set the three models deliver nearly identical marginal
-effects: differences in conclusions stem from the information set rather
-than from the model class.
+district fixed effects but falls to about zero (−0.6%) with community
+fixed effects, where it is barely identified, while depreciation appears
+only once communities are controlled for (about −8% after 40 years);
+both depend heavily on how finely location is controlled. Third,
+quality-adjusted prices rose about 1.8-fold from 2012 to 2017; the
+September 2016 tightening only paused the increase, whereas the March
+2017 policy reversed it and cut weekly transactions by about 80%.
+Fourth, LightGBM predicts best, but within the same information set the
+three models deliver nearly identical marginal effects: differences in
+conclusions stem from the information set rather than from the model
+class.
 </p>
 <p>
 <b>Key Words:</b> Hedonic Price Model; Subway Premium; Depreciation;

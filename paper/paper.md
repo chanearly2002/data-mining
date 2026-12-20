@@ -6,7 +6,7 @@
 <p class="affil">（［工作单位］，［城市］　［邮政编码］）</p>
 
 <div class="abstract">
-<p><span class="label">摘　要：</span>本文利用链家网北京二手房29.5万条成交记录（2011—2017年），在特征价格模型框架下考察地铁溢价、城区溢价与房龄折旧，构建质量调整后的房价指数以分析限购政策的影响，并比较对数房价OLS、LightGBM与带实体嵌入层的多层感知机（MLP）所给出的边际效应。研究发现：第一，区位是首要定价因素，控制住房特征后，西城、东城、海淀相对朝阳分别溢价55%、37%和30%，三类模型的估计几乎一致；第二，近地铁溢价在区固定效应下约为9.9%，在小区固定效应下降至−0.6%，房龄折旧则只有在控制小区后才显现（40年以上折价约8%），二者都高度依赖区位控制的精细程度；第三，2012—2017年质量调整后房价上涨约1.8倍，2016年“930”新政仅暂时放缓涨势，2017年“317”新政后价格转跌、周成交量下降约80%；第四，LightGBM预测精度最高，但在相同信息集下三类模型的边际效应高度一致，结论差异主要来自信息集而非模型形式。</p>
+<p><span class="label">摘　要：</span>本文利用链家网北京二手房29.5万条成交记录（2011—2017年），在特征价格模型框架下考察地铁溢价、城区溢价与房龄折旧，构建质量调整后的房价指数以分析限购政策的影响，并比较对数房价OLS、LightGBM与带实体嵌入层的多层感知机（MLP）所给出的边际效应。研究发现：第一，区位是首要定价因素，控制住房特征后，西城、东城、海淀相对朝阳分别溢价55%、37%和30%，三类模型的估计几乎一致；第二，近地铁溢价在区固定效应下约为9.9%，在小区固定效应下降至接近零（−0.6%），房龄折旧则只有在控制小区后才显现（40年以上折价约8%），二者都高度依赖区位控制的精细程度；第三，2012—2017年质量调整后房价上涨约1.8倍，2016年“930”新政仅暂时放缓涨势，2017年“317”新政后价格转跌、周成交量下降约80%；第四，LightGBM预测精度最高，但在相同信息集下三类模型的边际效应高度一致，结论差异主要来自信息集而非模型形式。</p>
 <p><span class="label">关键词：</span>特征价格模型；地铁溢价；房龄折旧；限购政策；机器学习</p>
 <p class="cls"><span class="label">中图分类号：</span>F299.23　　<span class="label">文献标识码：</span>A　　<span class="label">JEL分类号：</span>R21；R31；C45</p>
 </div>
@@ -203,7 +203,7 @@ Table: 表4　对数单价特征价格回归结果
 
 ## （三）地铁溢价：主要来自小区之间的区位差异
 
-“近地铁”的溢价对区位控制最为敏感。在区级设定（M1、M2）中，近地铁住房贵约9.9%，且在1%水平上显著；在小区固定效应下（M3），系数变为−0.6%。原因在于“近地铁”基本是小区层面的属性：原始数据4,035个小区中只有570个小区内部同时存在“近地铁”和“不近地铁”的记录，这部分变化很可能来自新线开通后标签的更新。因此，9.9%的溢价衡量的是地铁沿线小区相对同区非沿线小区的价格差，其中既有地铁可达性本身的价值，也混入了沿线小区开发更早、配套更全等区位因素；而M3接近零的估计说明，在同一小区内部，新增“近地铁”标签并未带来额外溢价，可能是因为地铁规划在开通前就已被资本化。机器学习模型复现了同样的模式（见本部分第（五）小节）。分区计算（LightGBM-A）还显示，地铁溢价在朝阳（11.9%）、海淀（8.8%）、昌平（8.1%）等通勤需求大的区最高，在地铁网络已经十分密集的东城最低（3.3%）。
+“近地铁”的溢价对区位控制最为敏感。在区级设定（M1、M2）中，近地铁住房贵约9.9%，且在1%水平上显著；在小区固定效应下（M3），系数变为−0.6%。这一结果不应解读为地铁带来负溢价，而是说明M3几乎无法识别地铁溢价。原因在于“近地铁”基本是小区层面的属性：原始数据4,035个小区中，只有570个小区（约占成交记录的27%）内部同时存在“近地铁”和“不近地铁”的记录，其余小区的地铁变量被小区固定效应完全吸收。进一步检查发现，这570个小区内部的差异主要是记录噪声，而非真实的区位变化：同一小区同一月份成交两套以上时，约一半同时出现两种标签；按成交时间排序，各小区标签来回切换次数的中位数为22次，且“近地铁”记录的成交时间并不晚于“不近地铁”记录，与新线开通后标签一次性更新的模式不符。以含噪声的变量识别，系数会向零衰减，M3的估计因而接近零（小区内部的原始对数价差仅为−0.45%）。因此，9.9%的溢价衡量的是地铁沿线小区相对同区非沿线小区的价格差，其中既有地铁可达性本身的价值，也混入了沿线小区开发更早、配套更全等区位因素，应视为地铁溢价的上限；在小区固定效应下，地铁可达性的价值与其他区位因素一起被吸收，需要借助新线开通等准自然实验才能单独识别。机器学习模型复现了同样的模式（见本部分第（五）小节）。分区计算（LightGBM-A）还显示，地铁溢价在朝阳（11.9%）、海淀（8.8%）、昌平（8.1%）等通勤需求大的区最高，在地铁网络已经十分密集的东城最低（3.3%）。
 
 ## （四）房龄折旧：被区位混杂掩盖的效应
 
@@ -301,7 +301,7 @@ Table: 表7　三类模型的平均边际效应比较
 
 第一，区位决定房价。控制住房特征后，西城、东城、海淀相对朝阳溢价30%—55%，远郊区折价27%—46%；成交时间与区位合计贡献了LightGBM九成以上的增益，住房结构特征的边际作用相对有限。
 
-第二，地铁溢价和房龄折旧都高度依赖区位控制。区级设定下近地铁溢价约10%，但几乎全部来自小区之间的差异；只有控制到小区，才能看到老房每10年约2%的折旧，40年以上折价约8%。
+第二，地铁溢价和房龄折旧都高度依赖区位控制。区级设定下近地铁溢价约10%，但几乎全部来自小区之间的差异，小区内部的标签差异主要是记录噪声，无法单独识别地铁的价值；只有控制到小区，才能看到老房每10年约2%的折旧，40年以上折价约8%。
 
 第三，政策与价格周期。质量调整后房价在2012—2017年间上涨约1.8倍，宽松期年化涨幅约30%；2016年“930”只是暂时放缓了涨势，2017年“317”才使价格转向下跌，周成交量下降约80%。核心城区溢价在上涨期显著扩大，满五年溢价随2013年个人所得税和2015年营业税政策的调整而变化，体现了税收资本化。
 
@@ -333,7 +333,7 @@ Table: 表7　三类模型的平均边际效应比较
 <p class="eauthor">[Author Name]</p>
 <p class="eaffil">([Affiliation], [City] [Postcode], China)</p>
 
-<p><b>Abstract:</b> Using 295,430 second-hand housing transactions recorded by Lianjia in Beijing between 2011 and 2017, this paper estimates hedonic price functions to measure subway, district and building-age effects, builds a quality-adjusted price index to study purchase-restriction policies, and compares the marginal effects implied by log-price OLS, LightGBM and a multilayer perceptron with entity embeddings. Four findings emerge. First, location is the dominant price determinant: holding housing attributes fixed, Xicheng, Dongcheng and Haidian sell at premiums of 55%, 37% and 30% over Chaoyang, and all three models agree. Second, the subway premium is about 9.9% with district fixed effects but falls to −0.6% with community fixed effects, while depreciation appears only once communities are controlled for (about −8% after 40 years); both depend heavily on how finely location is controlled. Third, quality-adjusted prices rose about 1.8-fold from 2012 to 2017; the September 2016 tightening only paused the increase, whereas the March 2017 policy reversed it and cut weekly transactions by about 80%. Fourth, LightGBM predicts best, but within the same information set the three models deliver nearly identical marginal effects: differences in conclusions stem from the information set rather than from the model class.</p>
+<p><b>Abstract:</b> Using 295,430 second-hand housing transactions recorded by Lianjia in Beijing between 2011 and 2017, this paper estimates hedonic price functions to measure subway, district and building-age effects, builds a quality-adjusted price index to study purchase-restriction policies, and compares the marginal effects implied by log-price OLS, LightGBM and a multilayer perceptron with entity embeddings. Four findings emerge. First, location is the dominant price determinant: holding housing attributes fixed, Xicheng, Dongcheng and Haidian sell at premiums of 55%, 37% and 30% over Chaoyang, and all three models agree. Second, the subway premium is about 9.9% with district fixed effects but falls to about zero (−0.6%) with community fixed effects, where it is barely identified, while depreciation appears only once communities are controlled for (about −8% after 40 years); both depend heavily on how finely location is controlled. Third, quality-adjusted prices rose about 1.8-fold from 2012 to 2017; the September 2016 tightening only paused the increase, whereas the March 2017 policy reversed it and cut weekly transactions by about 80%. Fourth, LightGBM predicts best, but within the same information set the three models deliver nearly identical marginal effects: differences in conclusions stem from the information set rather than from the model class.</p>
 <p><b>Key Words:</b> Hedonic Price Model; Subway Premium; Depreciation; Purchase Restriction; Machine Learning</p>
 <p><b>JEL Classification:</b> R21; R31; C45</p>
 
