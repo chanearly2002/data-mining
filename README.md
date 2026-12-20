@@ -11,7 +11,7 @@
 | `paper/paper.pdf` | 论文（中文经济学期刊投稿版式，13 页，含中英文摘要） |
 | `paper/paper.docx` | 论文的 Word 可编辑版（与 PDF 同一来源；标题、表格、公式、脚注均为 Word 原生对象） |
 | `analysis.ipynb` | 全部计算的 Notebook（已执行，含输出） |
-| `slides/北京二手房特征价格研究_讲解.pptx` | 讲解论文的 PPT（16 页，含演讲者备注，图表为可编辑的原生图表） |
+| `slides/北京二手房特征价格研究_讲解.pptx` | 讲解论文的 PPT（12 页，按 STAR 结构组织，约 9 分钟；每页备注含讲稿与建议时长，图表为可编辑的原生图表） |
 
 ## 目录
 
@@ -55,4 +55,4 @@ cd paper && ./build.sh
 Kaggle 页面在本项目的运行环境中无法直接访问，`data/new.csv.gz` 取自 GitHub 上公开转存的同一份 `new.csv`
 （318,851 行、26 列，字段与 Kaggle 原始文件一致）。原数据的"区"只有 1–13 的编号，本项目按各编号房源的经纬度中心与单价中位数识别出区名（见 Notebook 第 1 节）。
 
-PPT 由 `slides/build_deck.js`（pptxgenjs）生成；脚本读取 `results/` 中的结果，主题配色通过环境变量 `PPTX_SKILL` 指向的 `apply_theme.js` 写入。
+PPT 由 `slides/build_deck.js`（pptxgenjs）生成；脚本读取 `results/` 中的结果，图标用 react-icons 经 sharp 栅格化，主题配色通过环境变量 `PPTX_SKILL` 指向的 `apply_theme.js` 写入。结构为 STAR：S 背景（房价与调控、特征价格）→ T 任务（三个问题、一个难点）→ A 行动（数据、三类模型、两种信息集）→ R 结果（四个发现与结论）。
