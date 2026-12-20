@@ -299,6 +299,51 @@ dist_prem.round(4).to_csv(os.path.join(OUT, "table3_district.csv"))
 dist_prem.round(3)
 
 # %% [markdown]
+# ### 3.1 “近地铁”在小区内部的变化从何而来？
+#
+# M3 只能用同一小区内部的差异识别“近地铁”系数。下面检查这部分差异是否像真实的区位变化（例如新线开通后标签一次性由 0 变 1），
+# 还是更像记录噪声。为与论文“原始数据 4,035 个小区”的口径一致，这里使用 2011—2017 年、“近地铁”字段非缺失的原始记录；
+# 清洗后样本的结果一并给出。
+
+# %%
+def subway_label_check(d):
+    d = d[["Cid", "tradeTime", "subway", "price"]].dropna().copy()
+    d["subway"] = d["subway"].astype(int)
+    share = d.groupby("Cid")["subway"].mean()
+    mixed = share[(share > 0) & (share < 1)].index
+    m = d[d["Cid"].isin(mixed)].copy()
+    # (1) 同一小区、同一月份成交 ≥2 套时，两种标签同时出现的比例
+    m["ym_"] = m["tradeTime"].dt.to_period("M")
+    cm = m.groupby(["Cid", "ym_"])["subway"].agg(["min", "max", "size"])
+    cm = cm[cm["size"] >= 2]
+    # (2) 按成交时间排序后，每个小区标签来回切换的次数
+    switches = m.sort_values("tradeTime").groupby("Cid")["subway"].apply(lambda s: int((np.diff(s.values) != 0).sum()))
+    # (3) “近地铁”记录是否比“不近地铁”记录成交更晚
+    med_t = m.groupby(["Cid", "subway"])["tradeTime"].median().unstack()
+    # (4) 小区内部的原始对数价差（近地铁 − 不近地铁）
+    m["lp_dm"] = np.log(m["price"]) - np.log(m["price"]).groupby(m["Cid"]).transform("mean")
+    gap_within = m.groupby("subway")["lp_dm"].mean()
+    pure = d[~d["Cid"].isin(mixed)]
+    lp = np.log(pure["price"])
+    return {
+        "小区数": int(share.size), "内部有两种标签的小区数": int(len(mixed)),
+        "这些小区的成交占比": round(float(d["Cid"].isin(mixed).mean()), 3),
+        "同小区同月(≥2套)两种标签并存的比例": round(float((cm["min"] != cm["max"]).mean()), 3),
+        "标签切换次数中位数": float(switches.median()),
+        "近地铁记录成交更晚的小区比例": round(float((med_t[1] > med_t[0]).mean()), 3),
+        "平均成交年份_近地铁": round(float(m.loc[m.subway == 1, "tradeTime"].dt.year.mean()), 2),
+        "平均成交年份_不近地铁": round(float(m.loc[m.subway == 0, "tradeTime"].dt.year.mean()), 2),
+        "小区内部原始对数价差": round(float(gap_within[1] - gap_within[0]), 4),
+        "标签一致小区之间的原始对数价差": round(float(lp[pure.subway == 1].mean() - lp[pure.subway == 0].mean()), 3),
+    }
+
+raw_chk = raw.assign(tradeTime=pd.to_datetime(raw["tradeTime"], errors="coerce"))
+raw_chk = raw_chk[raw_chk["tradeTime"].dt.year.between(2011, 2017)]
+subway_chk = pd.DataFrame({"原始数据（2011–2017）": subway_label_check(raw_chk), "清洗后样本": subway_label_check(df)})
+json.dump(subway_chk.to_dict(), open(os.path.join(OUT, "subway_label_check.json"), "w"), ensure_ascii=False, indent=1)
+subway_chk
+
+# %% [markdown]
 # ## 4. 时间维度：特征价格指数与限购政策
 
 # %%
