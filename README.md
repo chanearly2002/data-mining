@@ -9,6 +9,7 @@
 | 文件 | 内容 |
 |---|---|
 | `paper/paper.pdf` | 论文（中文经济学期刊投稿版式，13 页，含中英文摘要） |
+| `paper/paper.docx` | 论文的 Word 可编辑版（与 PDF 同一来源；标题、表格、公式、脚注均为 Word 原生对象） |
 | `analysis.ipynb` | 全部计算的 Notebook（已执行，含输出） |
 | `slides/北京二手房特征价格研究_讲解.pptx` | 讲解论文的 PPT（16 页，含演讲者备注，图表为可编辑的原生图表） |
 
@@ -47,7 +48,7 @@ jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeou
 cd paper && ./build.sh
 ```
 
-`build.sh` 先用 pandoc 把 `paper.md` 转为 HTML，再由 `build_pdf.js` 在本地 HTTP 服务下用 Paged.js（`paper/vendor/`，MIT 许可）分页，最后用 Chromium 导出 PDF。版式（`style.css`）按国内经济学期刊的常见要求设置：A4 单栏、正文宋体五号、标题黑体、摘要楷体，三线表表题在上、图题在下，注释含“资料来源”，公式编号右对齐，首页脚注（收稿日期、基金项目、作者简介），页眉为题目，页码居中，参考文献采用 GB/T 7714—2015 著者-出版年制，文末附英文题名、摘要与 JEL 分类号。作者、单位、基金等信息以［ ］占位，投稿前替换即可。
+`build.sh` 同时生成 PDF 和 Word 版。PDF：先用 pandoc 把 `paper.md` 转为 HTML，再由 `build_pdf.js` 在本地 HTTP 服务下用 Paged.js（`paper/vendor/`，MIT 许可）分页，最后用 Chromium 导出 PDF。版式（`style.css`）按国内经济学期刊的常见要求设置：A4 单栏、正文宋体五号、标题黑体、摘要楷体，三线表表题在上、图题在下，注释含“资料来源”，公式编号右对齐，首页脚注（收稿日期、基金项目、作者简介），页眉为题目，页码居中，参考文献采用 GB/T 7714—2015 著者-出版年制，文末附英文题名、摘要与 JEL 分类号。Word 版由 `make_docx.py` 生成：pandoc 转出 docx 后再改写其中的 XML，设置宋体/黑体/楷体与 Times New Roman、三线表、右对齐公式编号、首页“*”脚注、页眉页码，所有格式都挂在命名样式上（如“摘要”“表注”“图注”“公式”），在 Word 里改样式即可全文统一调整。作者、单位、基金等信息以［ ］占位，投稿前替换即可。
 
 ## 数据说明
 

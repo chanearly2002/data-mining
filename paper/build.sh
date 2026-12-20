@@ -5,3 +5,4 @@ cd "$(dirname "$0")"
 pandoc paper.md -f markdown -t html5 -s --mathml --css style.css -H paged_header.html \
   --metadata pagetitle="地铁、城区与房龄如何被定价？" --metadata lang=zh-CN -o paper.html
 node build_pdf.js paper.html paper.pdf
+python3 make_docx.py
