@@ -55,4 +55,4 @@ cd paper && ./build.sh
 Kaggle 页面在本项目的运行环境中无法直接访问，`data/new.csv.gz` 取自 GitHub 上公开转存的同一份 `new.csv`
 （318,851 行、26 列，字段与 Kaggle 原始文件一致）。原数据的"区"只有 1–13 的编号，本项目按各编号房源的经纬度中心与单价中位数识别出区名（见 Notebook 第 1 节）。
 
-PPT 由 `slides/build_deck.js`（pptxgenjs）生成；脚本读取 `results/` 中的结果，图标用 react-icons 经 sharp 栅格化，主题配色通过环境变量 `PPTX_SKILL` 指向的 `apply_theme.js` 写入。结构为：封面（三个研究问题）→ 1 研究问题的难点 → 2 研究方法 → 3 实验过程 → 4 实验结果（4.1 地铁与房龄、4.2 城区与政策、4.3 模型比较）→ 5 结论与亮点。中间各页底部的 ★ 条给出该页要点，备注中含讲稿、建议时长与累计时间，合计约 5 分钟。
+PPT 由 `slides/build_deck.js`（pptxgenjs）生成；脚本读取 `results/` 中的结果，图标用 react-icons 经 sharp 栅格化，主题配色通过环境变量 `PPTX_SKILL` 指向的 `apply_theme.js` 写入；封面插画由 `slides/make_cover_art.js` 绘制（`slides/assets/cover_art.png`）。结构为：封面 → 1 研究问题 → 2 研究方法 → 3 实验过程 → 4 实证结果（4.1 地铁溢价与房龄折旧、4.2 城区溢价与政策、4.3 模型比较）→ 5 研究结论与贡献。中间各页底部的 ★ 条给出该页要点，备注中含讲稿、建议时长与累计时间，合计约 5 分钟。
